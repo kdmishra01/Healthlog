@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthLog — Personal Health & Lab Report Logger</title>
+  <meta name="description" content="A private dashboard to manually log health metrics like vitamin intake, sleep, blood pressure, and store medical documents securely.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+  <!-- Mobile Menu Button -->
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">☰</button>
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay"></div>
+
+  <div class="app-layout">
+
+    <!-- ── Sidebar Navigation ── -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🩺</div>
+        <h2>HealthLog</h2>
+      </div>
+
+      <ul class="nav-list">
+        <li class="nav-item active" data-section="dashboard" id="navDashboard">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </li>
+        <li class="nav-item" data-section="logEntry" id="navLogEntry">
+          <span class="nav-icon">➕</span>
+          <span>Log Entry</span>
+        </li>
+        <li class="nav-item" data-section="reports" id="navReports">
+          <span class="nav-icon">📁</span>
+          <span>Lab Reports</span>
+        </li>
+        <li class="nav-item" data-section="reminders" id="navReminders">
+          <span class="nav-icon">🔔</span>
+          <span>Reminders</span>
+        </li>
+        <li class="nav-item" data-section="settings" id="navSettings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <p>HealthLog v1.0 · MWT Project</p>
+      </div>
+    </aside>
+
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+
+      <!-- Top Header Bar -->
+      <div class="top-bar">
+        <div class="page-header">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle">Overview of your health journey</p>
+        </div>
+        <div class="top-bar-actions">
+          <div class="dropdown" id="profileDropdown">
+            <button class="dropdown-trigger" id="dropdownTrigger" aria-label="User menu">
+              <span class="dropdown-avatar" id="dropdownAvatar">👤</span>
+              <span class="dropdown-caret">▾</span>
+            </button>
+            <div class="dropdown-menu" id="dropdownMenu">
+              <div class="dropdown-header">
+                <span class="dropdown-user-name" id="dropdownUserName">User</span>
+                <span class="dropdown-user-sub">Manage your account</span>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" id="dropdownSettings" onclick="goToSettings()">
+                <span class="dropdown-item-icon">⚙️</span>
+                <span>Settings</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <label class="dropdown-item theme-toggle-item" style="cursor: pointer;">
+                <span class="dropdown-item-icon">🌙</span>
+                <span>Dark Mode</span>
+                <span class="toggle-switch">
+                  <input type="checkbox" id="themeToggle" checked>
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item logout-item" onclick="handleLogout()" id="logoutBtn">
+                <span class="dropdown-item-icon">🚪</span>
+                <span>Log Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════ DASHBOARD ════════════ -->
+      <div class="section active" id="dashboard">
+
+        <!-- Export Buttons -->
+        <div class="export-bar">
+          <span class="export-label">📦 Export Data:</span>
+          <button class="btn btn-secondary btn-sm" onclick="exportAsJSON()" id="exportJsonBtn">⬇ JSON</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportAsCSV()" id="exportCsvBtn">⬇ CSV</button>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card teal">
+            <div class="stat-icon">📋</div>
+            <div class="stat-value" id="totalEntries">0</div>
+            <div class="stat-label">Total Entries</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-icon">🔬</div>
+            <div class="stat-value" id="recentMetric">—</div>
+            <div class="stat-label" id="recentMetricLabel">No entries yet</div>
+          </div>
+          <div class="stat-card warm">
+            <div class="stat-icon">📂</div>
+            <div class="stat-value" id="totalReports">0</div>
+            <div class="stat-label">Lab Reports</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon">📌</div>
+            <div class="stat-value" id="activeCategories">0</div>
+            <div class="stat-label">Active Categories</div>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📈</span> Health Trends
+          </div>
+          <div class="chart-container">
+            <canvas id="healthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🔍</span> Search & Filter
+          </div>
+          <div class="filter-bar">
+            <div class="filter-group">
+              <input type="text" id="searchInput" placeholder="Search by value or notes..." oninput="applyFilters()">
+            </div>
+            <div class="filter-group">
+              <select id="filterCategory" onchange="applyFilters()">
+                <option value="">All Categories</option>
+                <option value="sleep">😴 Sleep</option>
+                <option value="vitamin">💊 Vitamins</option>
+                <option value="bp">❤️ Blood Pressure</option>
+                <option value="weight">⚖️ Weight</option>
+                <option value="water">💧 Water</option>
+                <option value="custom">📋 Custom</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <input type="date" id="filterDateFrom" onchange="applyFilters()" title="From date">
+            </div>
+            <div class="filter-group">
+              <input type="date" id="filterDateTo" onchange="applyFilters()" title="To date">
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="clearFilters()" id="clearFiltersBtn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Entries Table -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🕒</span> Health Entries
+            <span class="entry-count" id="entryCount"></span>
+          </div>
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Value</th>
+                  <th>Date</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="healthTableBody">
+                <tr>
+                  <td colspan="5">
+                    <div class="empty-state">
+                      <span class="empty-icon">📊</span>
+                      <p>No health entries yet. Start logging your metrics!</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Entry Modal -->
+      <div class="modal-overlay" id="editModal">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>✏️ Edit Entry</h3>
+            <button class="modal-close" onclick="closeEditModal()" aria-label="Close">&times;</button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editEntryId">
+            <div class="form-group">
+              <label for="editCategory">Category</label>
+              <select id="editCategory">
+                <option value="sleep">😴 Sleep</option>
+                <option value="vitamin">💊 Vitamins</option>
+                <option value="bp">❤️ Blood Pressure</option>
+                <option value="weight">⚖️ Weight</option>
+                <option value="water">💧 Water</option>
+                <option value="custom">📋 Custom</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editValue">Value</label>
+                <input type="text" id="editValue" placeholder="e.g. 7.5">
+              </div>
+              <div class="form-group">
+                <label for="editUnit">Unit</label>
+                <input type="text" id="editUnit" placeholder="e.g. hours">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="editDate">Date</label>
+              <input type="date" id="editDate">
+            </div>
+            <div class="form-group">
+              <label for="editNotes">Notes</label>
+              <textarea id="editNotes" rows="2" placeholder="Optional notes..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveEditEntry()" id="saveEditBtn">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════ LOG ENTRY ════════════ -->
+      <div class="section" id="logEntry">
+
+        <!-- Category Selection -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🏷️</span> Select Category
+          </div>
+          <div class="category-grid">
+            <div class="category-chip selected" data-category="sleep">
+              <span class="chip-icon">😴</span> Sleep
+            </div>
+            <div class="category-chip" data-category="vitamin">
+              <span class="chip-icon">💊</span> Vitamins
+            </div>
+            <div class="category-chip" data-category="bp">
+              <span class="chip-icon">❤️</span> Blood Pressure
+            </div>
+            <div class="category-chip" data-category="weight">
+              <span class="chip-icon">⚖️</span> Weight
+            </div>
+            <div class="category-chip" data-category="water">
+              <span class="chip-icon">💧</span> Water
+            </div>
+            <div class="category-chip" data-category="custom">
+              <span class="chip-icon">📋</span> Custom
+            </div>
+          </div>
+        </div>
+
+        <!-- Entry Form -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">✏️</span> Add Entry
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="entryValue">Value *</label>
+              <input type="text" id="entryValue" placeholder="e.g. 7.5">
+            </div>
+            <div class="form-group">
+              <label for="entryUnit">Unit</label>
+              <input type="text" id="entryUnit" placeholder="hours">
+            </div>
+            <div class="form-group">
+              <label for="entryDate">Date</label>
+              <input type="date" id="entryDate">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="entryNotes">Notes (optional)</label>
+            <textarea id="entryNotes" placeholder="Any additional details..." rows="2"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="addHealthEntry()" id="addEntryBtn">
+            ➕ Add Entry
+          </button>
+        </div>
+
+        <!-- BMI Calculator -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🧒</span> BMI Calculator
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bmiHeight">Height (cm)</label>
+              <input type="number" id="bmiHeight" placeholder="e.g. 170" oninput="calculateBMI()">
+            </div>
+            <div class="form-group">
+              <label for="bmiWeight">Weight (kg)</label>
+              <input type="number" id="bmiWeight" placeholder="e.g. 65" oninput="calculateBMI()">
+            </div>
+          </div>
+          <div class="bmi-result" id="bmiResult">
+            <div class="bmi-placeholder">Enter height & weight to calculate</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════ LAB REPORTS ════════════ -->
+      <div class="section" id="reports">
+
+        <!-- Upload Area -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📤</span> Upload Report
+          </div>
+          <div class="dropzone" id="dropzone">
+            <span class="drop-icon">☁️</span>
+            <div class="drop-text">Drag & drop your lab report here</div>
+            <div class="drop-hint">or click to browse files (PDF, images, documents)</div>
+            <input type="file" id="reportFileInput" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+          </div>
+        </div>
+
+        <!-- Uploaded Reports -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📋</span> Uploaded Reports
+          </div>
+          <ul class="file-list" id="reportsList">
+            <div class="empty-state">
+              <span class="empty-icon">📂</span>
+              <p>No reports uploaded yet. Drag & drop or click to upload.</p>
+            </div>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ════════════ REMINDERS ════════════ -->
+      <div class="section" id="reminders">
+
+        <!-- Add Reminder -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">➕</span> Add Reminder
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reminderText">Reminder</label>
+              <input type="text" id="reminderText" placeholder="e.g. Drink water, Take medicine...">
+            </div>
+            <div class="form-group">
+              <label for="reminderTime">Time</label>
+              <input type="time" id="reminderTime">
+            </div>
+            <div class="form-group">
+              <label for="reminderRepeat">Repeat</label>
+              <select id="reminderRepeat">
+                <option value="once">Once</option>
+                <option value="daily">Daily</option>
+                <option value="hourly">Every Hour</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addReminder()" id="addReminderBtn">🔔 Add Reminder</button>
+        </div>
+
+        <!-- Active Reminders -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📋</span> Active Reminders
+          </div>
+          <ul class="reminder-list" id="reminderList">
+            <div class="empty-state">
+              <span class="empty-icon">🔔</span>
+              <p>No reminders yet. Add one above!</p>
+            </div>
+          </ul>
+        </div>
+
+        <!-- Notification Permission -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">ℹ️</span> Browser Notifications
+          </div>
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+            Enable browser notifications to receive alerts even when the tab is in the background.
+          </p>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button class="btn btn-secondary" onclick="requestNotificationPermission()" id="notifPermBtn">Enable Notifications</button>
+            <span class="notif-status" id="notifStatus"></span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ════════════ SETTINGS ════════════ -->
+      <div class="section" id="settings">
+
+        <!-- Profile -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">👤</span> Your Profile
+          </div>
+          <div class="profile-avatar" id="profileAvatar">👤</div>
+          <div class="settings-grid">
+            <div class="form-group">
+              <label for="profileName">Full Name</label>
+              <input type="text" id="profileName" placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+              <label for="profileAge">Age</label>
+              <input type="number" id="profileAge" placeholder="e.g. 25">
+            </div>
+            <div class="form-group">
+              <label for="profileBloodGroup">Blood Group</label>
+              <select id="profileBloodGroup">
+                <option value="">Select blood group</option>
+                <option value="A+">A+</option>
+                <option value="A-">A−</option>
+                <option value="B+">B+</option>
+                <option value="B-">B−</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB−</option>
+                <option value="O+">O+</option>
+                <option value="O-">O−</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 16px; display: flex; gap: 12px;">
+            <button class="btn btn-primary" onclick="saveProfile()" id="saveProfileBtn">💾 Save Profile</button>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card" style="border-color: rgba(239, 68, 68, 0.2);">
+          <div class="card-title" style="color: var(--accent-red);">
+            <span class="icon">⚠️</span> Danger Zone
+          </div>
+          <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 16px;">
+            This will permanently delete all your health entries and uploaded report records.
+          </p>
+          <button class="btn btn-danger" onclick="clearAllData()" id="clearDataBtn">🗑️ Clear All Data</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div class="modal-overlay" id="imagePreviewModal">
+    <div class="modal preview-modal">
+      <div class="modal-header">
+        <h3>🖼️ Report Preview</h3>
+        <button class="modal-close" onclick="closeImagePreview()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body preview-body">
+        <img id="previewImage" src="" alt="Report preview">
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

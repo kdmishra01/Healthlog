@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthLog — Login</title>
+  <meta name="description" content="Sign in to your HealthLog dashboard to log health metrics and manage medical documents.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+</head>
+
+<body class="login-page">
+
+  <div class="login-container">
+    <div class="login-card">
+
+      <!-- Logo -->
+      <div class="login-logo">
+        <span class="login-logo-icon">🩺</span>
+        <h1>HealthLog</h1>
+        <p>Your personal health companion</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required>
+        </div>
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="rememberMe">
+            <span>Remember me</span>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Sign In</button>
+      </form>
+
+      <div class="login-divider">
+        <span>or</span>
+      </div>
+
+      <!-- Sign Up Form (hidden by default) -->
+      <form id="signupForm" style="display: none;" onsubmit="handleSignup(event)">
+        <div class="form-group">
+          <label for="signupName">Full Name</label>
+          <input type="text" id="signupName" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label for="signupEmail">Email</label>
+          <input type="email" id="signupEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" placeholder="Create a password" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+      </form>
+
+      <p class="login-switch">
+        <span id="switchText">Don't have an account?</span>
+        <a href="#" id="switchLink" onclick="toggleAuthMode(event)">Sign Up</a>
+      </p>
+
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // Toast (copied inline for login page)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+      toast.innerHTML = `<span class="toast-icon">${icons[type] || '✅'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Check if already logged in
+    const session = localStorage.getItem('healthLogger_session');
+    if (session) {
+      window.location.href = 'index.html';
+    }
+
+    // Theme persistence
+    const savedTheme = localStorage.getItem('healthLogger_theme');
+    if (savedTheme === 'light') {
+      document.body.classList.add('light-mode');
+    }
+
+    let isLoginMode = true;
+
+    function toggleAuthMode(e) {
+      e.preventDefault();
+      isLoginMode = !isLoginMode;
+      document.getElementById('loginForm').style.display = isLoginMode ? 'block' : 'none';
+      document.getElementById('signupForm').style.display = isLoginMode ? 'none' : 'block';
+      document.getElementById('switchText').textContent = isLoginMode ? "Don't have an account?" : "Already have an account?";
+      document.getElementById('switchLink').textContent = isLoginMode ? 'Sign Up' : 'Sign In';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      // Check stored users
+      const users = JSON.parse(localStorage.getItem('healthLogger_users') || '[]');
+      const user = users.find(u => u.email === email && u.password === password);
+
+      if (user) {
+        localStorage.setItem('healthLogger_session', JSON.stringify({ name: user.name, email: user.email }));
+        showToast('Welcome back, ' + user.name + '!');
+        setTimeout(() => { window.location.href = 'index.html'; }, 800);
+      } else {
+        showToast('Invalid email or password', 'error');
+      }
+    }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+
+      const users = JSON.parse(localStorage.getItem('healthLogger_users') || '[]');
+
+      if (users.find(u => u.email === email)) {
+        showToast('An account with this email already exists', 'error');
+        return;
+      }
+
+      users.push({ name, email, password });
+      localStorage.setItem('healthLogger_users', JSON.stringify(users));
+
+      // Auto-login
+      localStorage.setItem('healthLogger_session', JSON.stringify({ name, email }));
+
+      // Save name to profile
+      localStorage.setItem('healthLogger_profile', JSON.stringify({ name, age: '', bloodGroup: '' }));
+
+      showToast('Account created! Redirecting...');
+      setTimeout(() => { window.location.href = 'index.html'; }, 800);
+    }
+  </script>
+
+</body>
+
+</html>
